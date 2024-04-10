@@ -5,3 +5,4 @@ resources:
   - namespace.yaml
   - data/postgres-core.yaml
   - apps/core-api.yaml
+  - data/rabbitmq.yaml
