@@ -6,3 +6,5 @@ resources:
   - data/postgres-core.yaml
   - apps/core-api.yaml
   - data/rabbitmq.yaml
+  - data/postgres-inventory.yaml
+  - apps/inventory.yaml

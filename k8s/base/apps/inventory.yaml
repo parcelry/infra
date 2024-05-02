@@ -1,0 +1,214 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+  labels:
+    app.kubernetes.io/name: inventory
+spec:
+  selector:
+    app.kubernetes.io/name: inventory
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  labels:
+    app.kubernetes.io/name: inventory
+    app.kubernetes.io/part-of: parcelry
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: inventory
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: inventory
+        app.kubernetes.io/part-of: parcelry
+    spec:
+      initContainers:
+        - name: migrate
+          image: ghcr.io/parcelry/inventory
+          args: ["migrate"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INVENTORY_DB_PASSWORD
+            - name: PG_DSN
+              value: "postgres://inventory:$(DB_PASSWORD)@postgres-inventory:5432/inventory?sslmode=disable"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: SERVICE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SERVICE_AUTH_SECRET
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INTERNAL_API_TOKEN
+            - name: RESERVATION_TTL_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: RESERVATION_TTL_MINUTES
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+      containers:
+        - name: inventory
+          image: ghcr.io/parcelry/inventory
+          args: ["serve"]
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INVENTORY_DB_PASSWORD
+            - name: PG_DSN
+              value: "postgres://inventory:$(DB_PASSWORD)@postgres-inventory:5432/inventory?sslmode=disable"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: SERVICE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SERVICE_AUTH_SECRET
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INTERNAL_API_TOKEN
+            - name: RESERVATION_TTL_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: RESERVATION_TTL_MINUTES
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+            - name: HTTP_ADDR
+              value: ":8080"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-worker
+  labels:
+    app.kubernetes.io/name: inventory-worker
+    app.kubernetes.io/part-of: parcelry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: inventory-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: inventory-worker
+        app.kubernetes.io/part-of: parcelry
+    spec:
+      containers:
+        - name: inventory-worker
+          image: ghcr.io/parcelry/inventory
+          args: ["worker"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INVENTORY_DB_PASSWORD
+            - name: PG_DSN
+              value: "postgres://inventory:$(DB_PASSWORD)@postgres-inventory:5432/inventory?sslmode=disable"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: SERVICE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SERVICE_AUTH_SECRET
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INTERNAL_API_TOKEN
+            - name: RESERVATION_TTL_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: RESERVATION_TTL_MINUTES
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
