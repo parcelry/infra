@@ -3,8 +3,9 @@ kind: Kustomization
 
 resources:
   - namespace.yaml
+  - config/platform-config.yaml
   - data/postgres-core.yaml
-  - apps/core-api.yaml
-  - data/rabbitmq.yaml
   - data/postgres-inventory.yaml
+  - data/rabbitmq.yaml
+  - apps/core-api.yaml
   - apps/inventory.yaml

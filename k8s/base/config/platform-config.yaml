@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-config
+data:
+  LOG_LEVEL: "info"
+  # service discovery
+  CORE_API_URL: "http://core-api:8000"
+  INVENTORY_URL: "http://inventory:8080"
+  SHIPPING_URL: "http://shipping-api:3000"
+  NOTIFICATIONS_URL: "http://notifications-api:8085"
+  MAILER_URL: "http://mailer:8085"
+  CARRIER_SANDBOX_URL: "http://carrier-sandbox:3900"
+  # web-console nginx upstreams
+  CORE_API_UPSTREAM: "core-api:8000"
+  INVENTORY_UPSTREAM: "inventory:8080"
+  SHIPPING_UPSTREAM: "shipping-api:3000"
+  NOTIFICATIONS_UPSTREAM: "notifications-api:8085"
+  # core
+  BOOTSTRAP_ADMIN_EMAIL: "admin@parcelry.example"
+  ON_HOLD_MAX_HOURS: "72"
+  ENABLE_SPLIT_SHIPMENTS: "false"
+  # inventory
+  RESERVATION_TTL_MINUTES: "60"
+  # shipping
+  TRACKING_POLL_SECONDS: "10"
+  SANDBOX_PICKUP_SECONDS: "15"
+  SANDBOX_TRANSIT_SECONDS: "45"
+  SANDBOX_DELIVERY_SECONDS: "120"
+  PDF_RENDERER_URL: "http://pdf-renderer:8090"
+  # notifications
+  SMTP_HOST: "mailpit"
+  SMTP_PORT: "1025"
+  MAIL_FROM: "Parcelry <no-reply@parcelry.example>"
+  WEBHOOK_TIMEOUT_SECONDS: "5"
