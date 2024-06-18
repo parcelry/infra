@@ -9,3 +9,6 @@ resources:
   - data/rabbitmq.yaml
   - apps/core-api.yaml
   - apps/inventory.yaml
+  - data/postgres-shipping.yaml
+  - apps/shipping.yaml
+  - apps/carrier-sandbox.yaml

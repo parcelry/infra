@@ -1,0 +1,249 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: shipping-api
+  labels:
+    app.kubernetes.io/name: shipping-api
+spec:
+  selector:
+    app.kubernetes.io/name: shipping-api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shipping-api
+  labels:
+    app.kubernetes.io/name: shipping-api
+    app.kubernetes.io/part-of: parcelry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shipping-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shipping-api
+        app.kubernetes.io/part-of: parcelry
+    spec:
+      initContainers:
+        - name: migrate
+          image: ghcr.io/parcelry/shipping
+          command: ["node", "dist/migrate.js"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SHIPPING_DB_PASSWORD
+            - name: DATABASE_URL
+              value: "postgres://shipping:$(DB_PASSWORD)@postgres-shipping:5432/shipping"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: SERVICE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SERVICE_AUTH_SECRET
+            - name: CORE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CORE_API_URL
+            - name: INVENTORY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: INVENTORY_URL
+            - name: CARRIER_SANDBOX_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CARRIER_SANDBOX_URL
+            - name: CARRIER_SANDBOX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: CARRIER_SANDBOX_API_KEY
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+      containers:
+        - name: shipping-api
+          image: ghcr.io/parcelry/shipping
+          command: ["node", "dist/server.js"]
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SHIPPING_DB_PASSWORD
+            - name: DATABASE_URL
+              value: "postgres://shipping:$(DB_PASSWORD)@postgres-shipping:5432/shipping"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: SERVICE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SERVICE_AUTH_SECRET
+            - name: CORE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CORE_API_URL
+            - name: INVENTORY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: INVENTORY_URL
+            - name: CARRIER_SANDBOX_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CARRIER_SANDBOX_URL
+            - name: CARRIER_SANDBOX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: CARRIER_SANDBOX_API_KEY
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+            - name: PORT
+              value: "3000"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shipping-worker
+  labels:
+    app.kubernetes.io/name: shipping-worker
+    app.kubernetes.io/part-of: parcelry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shipping-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shipping-worker
+        app.kubernetes.io/part-of: parcelry
+    spec:
+      containers:
+        - name: shipping-worker
+          image: ghcr.io/parcelry/shipping
+          command: ["node", "dist/worker.js"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SHIPPING_DB_PASSWORD
+            - name: DATABASE_URL
+              value: "postgres://shipping:$(DB_PASSWORD)@postgres-shipping:5432/shipping"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: SERVICE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SERVICE_AUTH_SECRET
+            - name: CORE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CORE_API_URL
+            - name: INVENTORY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: INVENTORY_URL
+            - name: CARRIER_SANDBOX_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CARRIER_SANDBOX_URL
+            - name: CARRIER_SANDBOX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: CARRIER_SANDBOX_API_KEY
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+            - name: TRACKING_POLL_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: TRACKING_POLL_SECONDS
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
