@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pdf-renderer
+  labels:
+    app: pdf-renderer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pdf-renderer
+  template:
+    metadata:
+      labels:
+        app: pdf-renderer
+    spec:
+      containers:
+        - name: pdf-renderer
+          image: ghcr.io/parcelry/pdf-renderer:0.4.1
+          ports:
+            - containerPort: 8090
+          env:
+            - name: CHROMIUM_FLAGS
+              value: "--no-sandbox --disable-gpu"
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pdf-renderer
+spec:
+  selector:
+    app: pdf-renderer
+  ports:
+    - port: 8090
+      targetPort: 8090

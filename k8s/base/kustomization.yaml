@@ -12,3 +12,4 @@ resources:
   - data/postgres-shipping.yaml
   - apps/shipping.yaml
   - apps/carrier-sandbox.yaml
+  - apps/pdf-renderer.yaml
