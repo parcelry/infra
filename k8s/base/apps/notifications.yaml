@@ -1,0 +1,271 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications-api
+  labels:
+    app: notifications-api
+spec:
+  selector:
+    app: notifications-api
+  ports:
+    - name: http
+      port: 8085
+      targetPort: 8085
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications-api
+  labels:
+    app: notifications-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notifications-api
+  template:
+    metadata:
+      labels:
+        app: notifications-api
+    spec:
+      initContainers:
+        - name: migrate
+          image: ghcr.io/parcelry/notifications
+          command: ["python", "-m", "notifications.migrate"]
+          env:
+            - name: DB_HOST
+              value: "postgres-mailer"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "mailer"
+            - name: DB_USER
+              value: "mailer"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: MAILER_DB_PASSWORD
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INTERNAL_API_TOKEN
+            - name: CORE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CORE_API_URL
+            - name: SMTP_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: SMTP_PORT
+            - name: MAIL_FROM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: MAIL_FROM
+            - name: WEBHOOK_TIMEOUT_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: WEBHOOK_TIMEOUT_SECONDS
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+      containers:
+        - name: notifications-api
+          image: ghcr.io/parcelry/notifications
+          command: ["gunicorn", "-b", "0.0.0.0:8085", "-w", "2", "notifications.app:app"]
+          ports:
+            - containerPort: 8085
+              name: http
+          env:
+            - name: DB_HOST
+              value: "postgres-mailer"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "mailer"
+            - name: DB_USER
+              value: "mailer"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: MAILER_DB_PASSWORD
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INTERNAL_API_TOKEN
+            - name: CORE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CORE_API_URL
+            - name: SMTP_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: SMTP_PORT
+            - name: MAIL_FROM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: MAIL_FROM
+            - name: WEBHOOK_TIMEOUT_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: WEBHOOK_TIMEOUT_SECONDS
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8085
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8085
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications-worker
+  labels:
+    app: notifications-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notifications-worker
+  template:
+    metadata:
+      labels:
+        app: notifications-worker
+    spec:
+      containers:
+        - name: notifications-worker
+          image: ghcr.io/parcelry/notifications
+          command: ["python", "-m", "notifications.worker"]
+          env:
+            - name: DB_HOST
+              value: "postgres-mailer"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "mailer"
+            - name: DB_USER
+              value: "mailer"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: MAILER_DB_PASSWORD
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INTERNAL_API_TOKEN
+            - name: CORE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: CORE_API_URL
+            - name: SMTP_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: SMTP_PORT
+            - name: MAIL_FROM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: MAIL_FROM
+            - name: WEBHOOK_TIMEOUT_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: WEBHOOK_TIMEOUT_SECONDS
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi

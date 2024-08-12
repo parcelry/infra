@@ -13,3 +13,6 @@ resources:
   - apps/shipping.yaml
   - apps/carrier-sandbox.yaml
   - apps/pdf-renderer.yaml
+  - data/postgres-mailer.yaml
+  - data/mailpit.yaml
+  - apps/notifications.yaml
