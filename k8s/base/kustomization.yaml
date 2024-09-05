@@ -16,3 +16,4 @@ resources:
   - data/postgres-mailer.yaml
   - data/mailpit.yaml
   - apps/notifications.yaml
+  - apps/web-console.yaml
