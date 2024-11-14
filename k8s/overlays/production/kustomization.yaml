@@ -1,0 +1,65 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: parcelry-prod
+
+resources:
+  - ../../base
+  - ingress.yaml
+  - hpa.yaml
+  - pdb.yaml
+
+images:
+  - name: ghcr.io/parcelry/core-api
+    newTag: "3.2.0"
+  - name: ghcr.io/parcelry/inventory
+    newTag: "2.3.1"
+  - name: ghcr.io/parcelry/shipping
+    newTag: "1.9.0"
+  - name: ghcr.io/parcelry/notifications
+    newTag: "1.5.0"
+  - name: ghcr.io/parcelry/web-console
+    newTag: "4.0.0"
+
+patches:
+  - target:
+      kind: Namespace
+      name: parcelry
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: parcelry-prod
+  # managed Postgres in production; the in-cluster instances are scaled away
+  - target:
+      kind: StatefulSet
+      name: postgres-.*
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
+  - target:
+      kind: Deployment
+      name: carrier-sandbox
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
+  - target:
+      kind: Deployment
+      name: core-api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+  - target:
+      kind: ConfigMap
+      name: platform-config
+    patch: |-
+      - op: replace
+        path: /data/SMTP_HOST
+        value: smtp-relay.parcelry.example
+      - op: replace
+        path: /data/SMTP_PORT
+        value: "587"
+      - op: replace
+        path: /data/CARRIER_SANDBOX_URL
+        value: https://api.northwind-carrier.example/v2
