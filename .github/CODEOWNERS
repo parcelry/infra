@@ -1,0 +1,4 @@
+*                       @parcelry/platform
+/k8s/base/apps/shipping.yaml   @parcelry/logistics
+/k8s/base/apps/inventory.yaml  @parcelry/wms-team
+/charts/                @parcelry/logistics
