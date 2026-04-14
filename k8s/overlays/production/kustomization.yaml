@@ -10,15 +10,15 @@ resources:
 
 images:
   - name: ghcr.io/parcelry/core-api
-    newTag: "3.2.0"
+    newTag: "3.8.1"
   - name: ghcr.io/parcelry/inventory
-    newTag: "2.3.1"
+    newTag: "2.10.2"
   - name: ghcr.io/parcelry/shipping
-    newTag: "1.9.0"
+    newTag: sha-4be19c7
   - name: ghcr.io/parcelry/notifications
-    newTag: "1.5.0"
+    newTag: "1.9.3"
   - name: ghcr.io/parcelry/web-console
-    newTag: "4.0.0"
+    newTag: "4.5.1"
 
 patches:
   - target:
