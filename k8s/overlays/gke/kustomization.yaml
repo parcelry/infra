@@ -1,0 +1,26 @@
+# Sandbox cluster on GKE. Everything runs in-cluster and nothing here may
+# provision cloud resources: no LoadBalancer/Ingress, and the data stores use
+# node-local scratch volumes instead of persistent disks.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: parcelry
+
+resources:
+  - ../../base
+
+images:
+  - name: ghcr.io/parcelry/core-api
+    newTag: "3.7.0"
+  - name: ghcr.io/parcelry/inventory
+    newTag: "2.10.2"
+  - name: ghcr.io/parcelry/shipping
+    newTag: "1.17.1"
+  - name: ghcr.io/parcelry/notifications
+    newTag: "1.9.2"
+  - name: ghcr.io/parcelry/web-console
+    newTag: "4.5.1"
+
+patches:
+  - path: ephemeral-storage.yaml
+    target:
+      kind: StatefulSet
