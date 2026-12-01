@@ -12,13 +12,13 @@ images:
   - name: ghcr.io/parcelry/core-api
     newTag: "3.8.3"
   - name: ghcr.io/parcelry/inventory
-    newTag: "2.11.1"
+    newTag: "2.11.2"
   - name: ghcr.io/parcelry/shipping
-    newTag: "1.19.0"
+    newTag: "1.19.1"
   - name: ghcr.io/parcelry/notifications
     newTag: "1.9.4"
   - name: ghcr.io/parcelry/web-console
-    newTag: "4.6.0"
+    newTag: "4.6.1"
 
 patches:
   - path: ephemeral-storage.yaml
