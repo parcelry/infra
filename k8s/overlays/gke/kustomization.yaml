@@ -16,7 +16,7 @@ images:
   - name: ghcr.io/parcelry/shipping
     newTag: "1.19.0"
   - name: ghcr.io/parcelry/notifications
-    newTag: "1.9.3"
+    newTag: "1.9.4"
   - name: ghcr.io/parcelry/web-console
     newTag: "4.6.0"
 
