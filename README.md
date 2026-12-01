@@ -8,7 +8,7 @@ k8s/overlays/gke    sandbox cluster on GKE
 k8s/overlays/staging
 k8s/overlays/production
 k8s/e2e             order-flow smoke test, run as a Job
-scripts/            deploy, secrets, e2e, port-forward
+scripts/            deploy, secrets, e2e, port-forward, demo data
 dev/                docker compose stack for laptops
 charts/             Helm chart for shipping
 ```
@@ -75,6 +75,19 @@ Runs `k8s/e2e/order_flow.py` as a Job: creates a merchant, a product and
 stock, places an order through the console's proxy and waits until the order
 is `shipped`, then checks stock, label, tracking, the e-mail and the signed
 webhook.
+
+## Demo data
+
+`scripts/seed_demo.py` fills an empty environment with three merchants, their
+catalogue, stock in both warehouses and a spread of orders. It refuses to run
+when customers already exist.
+
+```bash
+scripts/port-forward.sh &
+ADMIN_PASSWORD=... DEMO_USER_PASSWORD=... scripts/seed_demo.py
+```
+
+On the GKE sandbox the demo users' password is in the `demo-users` secret.
 
 ## Local stack
 
