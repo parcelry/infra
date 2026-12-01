@@ -153,6 +153,8 @@ metadata:
     app.kubernetes.io/part-of: parcelry
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: inventory-worker
@@ -162,6 +164,50 @@ spec:
         app.kubernetes.io/name: inventory-worker
         app.kubernetes.io/part-of: parcelry
     spec:
+      initContainers:
+        - name: migrate
+          image: ghcr.io/parcelry/inventory
+          args: ["migrate"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INVENTORY_DB_PASSWORD
+            - name: PG_DSN
+              value: "postgres://inventory:$(DB_PASSWORD)@postgres-inventory:5432/inventory?sslmode=disable"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: AMQP_URL
+              value: "amqp://parcelry:$(RABBITMQ_PASSWORD)@rabbitmq:5672/"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: JWT_SECRET
+            - name: SERVICE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: SERVICE_AUTH_SECRET
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: parcelry-secrets
+                  key: INTERNAL_API_TOKEN
+            - name: RESERVATION_TTL_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: RESERVATION_TTL_MINUTES
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-config
+                  key: LOG_LEVEL
       containers:
         - name: inventory-worker
           image: ghcr.io/parcelry/inventory
